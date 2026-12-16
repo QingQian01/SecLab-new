@@ -1,0 +1,22 @@
+[Unit]
+Description=SecLab user, course and image APIs
+After=network.target mysql.service
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=seclab
+StateDirectory=seclab-lite
+WorkingDirectory=/var/lib/seclab-lite
+EnvironmentFile=/etc/seclab/lite.env
+ExecStart=/usr/bin/java -Xms64m -Xmx320m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -jar /opt/seclab/lite/seclab-lite.jar
+MemoryMax=640M
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0027
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

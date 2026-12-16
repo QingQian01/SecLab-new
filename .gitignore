@@ -23,6 +23,7 @@ SecLab-FrontEnd-2/public/video/
 # Runtime uploads and generated assets
 seclab-backend/upload-dir/
 uploads/
+lab-packages/
 
 # Duplicate exported copies; keep the canonical SQL files in database/sql/
 seclab/*.sql

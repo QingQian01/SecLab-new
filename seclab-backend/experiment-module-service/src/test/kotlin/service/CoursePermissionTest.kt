@@ -55,7 +55,7 @@ class CoursePermissionTest {
     }
 
     @Test
-    fun `legacy shared course without creator remains read only`() {
+    fun `shared course cannot be deleted`() {
         `when`(courseRepository.findById(3)).thenReturn(
             Optional.of(CourseEntity(id = 3, courseName = "系统课程", courseDescription = "说明", createdBy = null)),
         )
@@ -65,6 +65,15 @@ class CoursePermissionTest {
         }
 
         assertEquals(403, error.statusCode.value())
+        org.mockito.Mockito.verifyNoInteractions(jdbcTemplate)
+    }
+
+    @Test
+    fun `creator can delete their own course and associations`() {
+        `when`(courseRepository.findById(3)).thenReturn(Optional.of(CourseEntity(id = 3, createdBy = 7)))
+        service.deleteCourse(teacherId = 7, id = 3)
+        verify(jdbcTemplate).update("DELETE FROM module_course WHERE course_id = ?", 3)
+        verify(courseRepository).deleteById(3)
     }
 
     private fun request() = CourseMutationRequest(

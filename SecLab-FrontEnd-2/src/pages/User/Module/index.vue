@@ -8,6 +8,7 @@ import type {Experiment} from "../../../types/experiment.ts";
 import type { Module } from './index.ts';
 import { convertExperimentToModule } from './index.ts';
 import axios from 'axios'
+import { resolveServices } from "../../../config/services";
 import { getModuleDetail, getUserInfo, startLabSession, submitFlagAnswer, submitQuestionAnswer, ingestEvents } from '../../../api';
 import { findExperimentById } from '../../../data';
 import {
@@ -235,8 +236,7 @@ interface DockerTargetStatus {
   reason?: string
 }
 
-const DOCKER_API_URL =
-  import.meta.env.VITE_DOCKER_API_URL || "";
+const { DOCKER_API_URL } = resolveServices(import.meta.env);
 const targetMachineStatus = ref<TargetMachineStatus>('offline')
 const targetMachineMessage = ref('靶机环境未启动')
 const targetStatusDetail = ref<DockerTargetStatus | null>(null)

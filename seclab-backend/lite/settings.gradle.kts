@@ -1,0 +1,1 @@
+rootProject.name = "seclab-lite"

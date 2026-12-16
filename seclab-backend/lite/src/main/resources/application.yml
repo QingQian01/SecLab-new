@@ -1,0 +1,36 @@
+server:
+  address: 127.0.0.1
+  port: 8083
+  tomcat:
+    threads:
+      max: 24
+      min-spare: 2
+spring:
+  application:
+    name: seclab-lite
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${USER_SERVICE_DB_NAME:userservice}?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8
+    username: ${MYSQL_USER}
+    password: ${MYSQL_PASSWORD}
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
+  jpa:
+    hibernate:
+      ddl-auto: none
+  servlet:
+    multipart:
+      max-file-size: 256MB
+      max-request-size: 260MB
+      file-size-threshold: 1MB
+seclab:
+  jwt:
+    secret: ${USER_SERVICE_JWT_SECRET}
+    expire-millis: ${USER_SERVICE_JWT_EXPIRE_MILLIS:604800000}
+  cors:
+    allowed-origin-patterns: ${USER_SERVICE_CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174}
+  lab-package:
+    storage-dir: ${LAB_PACKAGE_STORAGE_DIR:./lab-packages}
+    max-size-bytes: ${LAB_PACKAGE_MAX_SIZE_BYTES:268435456}
+image:
+  upload-dir: ${IMAGE_UPLOAD_DIR:./uploads/images}

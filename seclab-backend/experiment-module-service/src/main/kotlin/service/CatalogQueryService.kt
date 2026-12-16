@@ -87,8 +87,10 @@ class CatalogQueryService(
 
     @Transactional
     fun deleteCourse(teacherId: Long, id: Int) {
-        val existing = courseRepository.findById(id).orElseThrow { NoSuchElementException("课程不存在: $id") }
-        requireCourseOwner(teacherId, existing)
+        // Shared courses allow collaborative edits, but deletion requires an explicit owner.
+        if (requireCourse(id).createdBy != teacherId) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "只有课程创建者可以删除该课程")
+        }
         jdbcTemplate.update("DELETE FROM module_course WHERE course_id = ?", id)
         courseRepository.deleteById(id)
     }

@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:lite": "vite --mode lite",
     "build": "vite build",
     "preview": "vite preview",
     "vue-tsc": "vue-tsc",

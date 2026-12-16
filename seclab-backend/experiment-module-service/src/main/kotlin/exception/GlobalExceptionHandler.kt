@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.server.ResponseStatusException
 
-@RestControllerAdvice
+@RestControllerAdvice(basePackages = ["controller"])
 class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException::class)
     fun handleBadRequest(exception: IllegalArgumentException): ResponseEntity<ApiResponse<Unit>> =

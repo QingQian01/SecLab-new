@@ -9,25 +9,10 @@ import type { Course } from "./pages/User/Course/index.ts";
 import { CourseStatus } from "./pages/User/Course/index.ts";
 import type { Module } from "./pages/User/Module/index.ts";
 import { findExperimentById } from './data';
+import { resolveServices } from "./config/services";
 
-// 可配置的API基础URL
-// 优先使用环境变量，使用 ?? 确保空字符串（生产环境用相对路径由 nginx 代理）被保留
-// 仅在未定义时才使用默认值（开发环境用 localhost，生产环境用空字符串走 nginx 代理）
-const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL ??
-    (import.meta.env.DEV ? "http://localhost:8083" : "");
-const EXPERIMENT_MODULE_BASE_URL = import.meta.env.VITE_EXPERIMENT_MODULE_BASE_URL ??
-    (import.meta.env.DEV ? "http://localhost:8084" : "");
-const IMAGE_SERVICE_BASE_URL = import.meta.env.VITE_IMAGE_SERVICE_BASE_URL ??
-    (import.meta.env.DEV ? "http://localhost:8086/api/images" : "/api/images");
-// Docker API服务器的URL
-const DOCKER_API_URL = import.meta.env.VITE_DOCKER_API_URL ??
-    (import.meta.env.DEV ? "http://localhost:3000" : "");
-// AI Agent / learning-event API server
-const AGENT_BASE_URL = import.meta.env.VITE_AGENT_BASE_URL ??
-    (import.meta.env.DEV ? "http://localhost:8010" : "");
-
-const BASE_URL: string = API_BASE_URL;
+const { BASE_URL, EXPERIMENT_MODULE_BASE_URL, IMAGE_SERVICE_BASE_URL, AGENT_BASE_URL } =
+    resolveServices(import.meta.env);
 const IMAGE_URL = `${IMAGE_SERVICE_BASE_URL}/files/`;
 
 type Result<T> = {

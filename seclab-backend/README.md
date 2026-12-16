@@ -1,135 +1,50 @@
-# SecLab 安全实验环境
+# 后端服务与调用关系
 
-这是一个包含5个不同安全漏洞实验的Docker环境集合，用于学习和研究Web安全漏洞。
+[本地启动](../STARTUP.md) · [前端连接设置](../SecLab-FrontEnd-2/README.md) · [数据库](../database/README.md)
 
-## 实验环境列表
+## 按功能定位
 
-1. **SQL注入实验** (端口8091) - `sqli-lab/`
-2. **XSS跨站脚本攻击实验** (端口8092) - `xss-lab/`
-3. **CSRF跨站请求伪造实验** (端口8093) - `csrf-lab/`
-4. **文件上传漏洞实验** (端口8094) - `file-upload-lab/`
-5. **目录遍历漏洞实验** (端口8095) - `directory-traversal-lab/`
+[Lite 入口](lite/README.md) 将前三行服务合并到 8083。下表端口对应独立进程模式。
 
-## 快速开始
+| 功能 | 入口 | 默认端口 | 主要依赖 |
+| --- | --- | --- | --- |
+| 登录、用户、教学班 | [user-service](user-service/src/main/resources/application.yml) | 8083 | userservice |
+| 课程、模块 | [experiment-module-service](experiment-module-service/src/main/resources/application.yml) | 8084 | userservice |
+| 头像与图片 | [image-service](image-service/README.md) | 8086 | 上传目录 |
+| 引导、学习事件和画像 | [ai-agent-service](ai-agent-service/main.py) | 8010 | seclab_profile、按功能接入外部服务 |
+| 前端容器管理请求 | [Node 服务](docker-api-server.js) | 3000 | Docker |
+| Kotlin 容器服务 | [docker-service](docker-service/src/main/resources/application.yml) | 8087 | Docker |
 
-### 启动所有实验环境
-```bash
-# Windows
-start-all-labs.bat
+[Gradle 工程清单](settings.gradle.kts) 还包括 [gateway](gateway/) 和 [eureka](eureka/)。本地前端可以直接请求各业务服务。Node 接口和 Kotlin 服务分别运行，不能仅凭名称替换端口。
 
-# Linux/Mac
-./start-all-labs.sh
+## 学习事件和引导
+
+以实验开始为例，从 [reportLearningEvent](../SecLab-FrontEnd-2/src/api.ts) 的 `LAB_START` 映射进入 `POST /api/events/lab-start`。排查时依次检查 [FastAPI 路由](ai-agent-service/main.py)、[事件存储](ai-agent-service/event_repository.py) 和画像库 `learning_event` 中对应的会话记录。
+
+外部事件批量入口为 `POST /api/external/events/ingest`。主动引导逻辑在 [guidance_service.py](ai-agent-service/guidance_service.py)，知识库配置见 [Dify 说明](ai-agent-service/DIFY_RAG_SETUP.md)。修改采集逻辑前先核对事件字段、去重与失败处理。
+
+## 单独开发
+
+从本目录执行。独立用户服务要求 JDK 21，可只构建有改动的模块。
+
+```powershell
+.\gradlew.bat :user-service:build
 ```
 
-### 停止所有实验环境
-```bash
-# Windows
-stop-all-labs.bat
+手动启动业务服务时可通过 `MYSQL_HOST`、`MYSQL_PORT`、`MYSQL_USER` 和 `MYSQL_PASSWORD` 配置连接。模块专用变量优先，完整启动脚本还会单独设置部分变量。排查连接失败时核对实际启动方式。
 
-# Linux/Mac
-./stop-all-labs.sh
+AI 服务使用独立 Python 环境。先参照 [示例配置](ai-agent-service/.env.example) 准备本地 `.env`。以下示例把新环境放在 D 盘，已有可用环境时直接使用对应解释器。
+
+```powershell
+Set-Location .\ai-agent-service
+$venv = 'D:\30444\DevData\venvs\seclab-ai'
+py -m venv $venv
+& "$venv\Scripts\python.exe" -m pip install -r requirements.txt
+& "$venv\Scripts\python.exe" main.py
 ```
 
-### 单独启动某个实验
-```bash
-cd [实验目录]
-docker-compose up -d
-```
+另开终端请求 `Invoke-RestMethod http://127.0.0.1:8010/health`。外置环境需要手动启动，使用完整脚本时可在同一个 PowerShell 中先执行 `$env:START_AI_AGENT='false'` 防止重复启动。
 
-### 单独停止某个实验
-```bash
-cd [实验目录]
-docker-compose down
-```
+## 容器范围
 
-## 访问地址
-
-启动后，可以通过以下地址访问各个实验环境：
-
-- **SQL注入实验**: http://localhost:8091
-- **XSS实验**: http://localhost:8092
-- **CSRF实验**: http://localhost:8093
-- **文件上传实验**: http://localhost:8094
-- **目录遍历实验**: http://localhost:8095
-
-## 实验环境详情
-
-### 1. SQL注入实验 (sqli-lab)
-- **端口**: 8091
-- **功能**: 模拟存在SQL注入漏洞的登录系统
-- **测试账户**: admin/admin123, user1/password123
-- **漏洞类型**: 数字型、字符型SQL注入
-
-### 2. XSS跨站脚本攻击实验 (xss-lab)
-- **端口**: 8092
-- **功能**: 留言板系统，存在XSS漏洞
-- **测试账户**: admin/admin123, user1/password123
-- **漏洞类型**: 反射型XSS、存储型XSS
-
-### 3. CSRF跨站请求伪造实验 (csrf-lab)
-- **端口**: 8093
-- **功能**: 银行转账系统，存在CSRF漏洞
-- **测试账户**: alice/alice123, bob/bob123, attacker/attacker123
-- **漏洞类型**: CSRF攻击
-
-### 4. 文件上传漏洞实验 (file-upload-lab)
-- **端口**: 8094
-- **功能**: 文件上传系统，存在文件上传漏洞
-- **测试账户**: admin/admin123, user1/password123
-- **漏洞类型**: 文件上传绕过、Web Shell上传
-
-### 5. 目录遍历漏洞实验 (directory-traversal-lab)
-- **端口**: 8095
-- **功能**: 文件查看系统，存在目录遍历漏洞
-- **测试账户**: admin/admin123, user1/password123
-- **漏洞类型**: 路径遍历、敏感文件读取
-
-## 系统要求
-
-- Docker
-- Docker Compose
-- 至少4GB可用内存
-- 至少10GB可用磁盘空间
-
-## 安全警告
-
-⚠️ **重要提醒**：
-- 这些实验环境仅用于学习和研究目的
-- 包含故意设计的安全漏洞
-- 请勿在生产环境中使用
-- 请勿在公网环境中部署
-- 仅限在安全的本地环境中使用
-
-## 故障排除
-
-### 端口冲突
-如果遇到端口冲突，可以修改各个实验目录中的 `docker-compose.yml` 文件，更改端口映射。
-
-### 容器启动失败
-1. 检查Docker服务是否正常运行
-2. 检查端口是否被占用
-3. 检查磁盘空间是否充足
-4. 查看容器日志：`docker-compose logs`
-
-### 数据库连接失败
-1. 等待数据库容器完全启动（通常需要30-60秒）
-2. 检查数据库容器状态：`docker-compose ps`
-3. 重启数据库容器：`docker-compose restart db`
-
-## 开发说明
-
-### 添加新的实验环境
-1. 创建新的实验目录
-2. 复制现有实验的 `docker-compose.yml` 和 `Dockerfile`
-3. 修改端口映射避免冲突
-4. 创建相应的Web应用和数据库初始化脚本
-5. 更新启动脚本
-
-### 修改现有实验
-- Web应用代码位于各实验目录的 `web/` 文件夹
-- 数据库初始化脚本位于各实验目录的 `init.sql`
-- Docker配置位于各实验目录的 `docker-compose.yml` 和 `Dockerfile`
-
-## 许可证
-
-本项目仅用于教育和研究目的。 
+后端根目录没有统一的 Compose 文件。各实验目录独立维护 Dockerfile、Compose 和初始化资源。只检查配置时可在本目录执行 `docker compose -f .\sqli-lab\docker-compose.yml config --quiet`。运行实验前核对隔离网络、端口和资源限制。

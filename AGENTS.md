@@ -56,11 +56,8 @@ python main.py
 Docker/靶场相关：
 
 ```powershell
-cd seclab-backend
-docker compose up -d
-
-cd seclab-backend/sqli-lab
-docker compose up -d
+# 从仓库根目录检查单个实验的 Compose 配置
+docker compose -f .\seclab-backend\sqli-lab\docker-compose.yml config --quiet
 ```
 
 具体靶场启动命令以对应目录下的 `docker-compose.yml`、`Dockerfile` 和项目部署文档为准。
